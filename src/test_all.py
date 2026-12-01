@@ -1,0 +1,68 @@
+from fractions import Fraction
+
+import pytest
+
+from data import load, split
+from evaluate import extract_answer, normalize, parse, same, to_format, vote
+from run_code import run
+
+
+@pytest.mark.parametrize("raw,exp", [
+    ("3,5", "3.5"), ("3.50", "3.5"), ("007", "7"), ("2.000", "2"), ("-0", "0"), ("0.0", "0"),
+    ("-12", "-12"), ("−12", "-12"), ("6/8", "3/4"), ("-2/4", "-1/2"), ("4/2", "2"), ("1/0", None),
+    ("600 секунд", "600"), ("14,4 км/год", "14.4"), ("466 000 грн", "466000"),
+    ("\\frac{4}{9}", "4/9"), ("$\\dfrac{1}{2}$", "1/2"), ("немає", None), ("0.4115", "0.4115"),
+])
+def test_normalize(raw, exp):
+    assert normalize(raw) == exp
+
+
+def test_extract():
+    assert parse("Спочатку 2+3=5.\nВідповідь: 5 см")[0] == "5"
+    assert parse("Відповідь: 2\n...\n**Відповідь:** 7")[0] == "7"
+    assert parse("тому \\boxed{\\frac{3}{4}}")[0] == "3/4"
+    assert extract_answer("рахуємо 3*4 = 12")[1] == "last_number"
+    assert parse("не знаю") == (None, True)
+
+
+def test_vote():
+    assert vote(["1", "2", "2", None, None, None]) == "2"
+    assert vote(["3", "1", "1", "3"]) == "3"  # tie: first in order wins
+    assert vote([None]) is None
+
+
+def test_same():
+    assert same("1/2", "1/2") and not same("0.5", "1/2") and not same(None, "1")
+
+
+def test_to_format():
+    assert to_format("0.926", "D-MUL10", "Обчисли: 926 : 1000") == "463/500"
+    assert to_format("463/500", "D-MUL10", "Обчисли: 48,76 : 1000") == "0.926"
+    assert to_format("0.5", "F-MIXED", "Яка дробова частина?") == "1/2"
+    assert to_format("393/25", "AVG", "...") == "15.72"
+    assert to_format("1/3", "AVG", "...") == "1/3"
+    assert to_format("10/2", "F-MIXED", "...") == "5"
+
+
+def test_to_format_matches_all_train():
+    # The answer value in any form -> exactly the train string.
+    train, _, _ = load()
+    for r in train.itertuples():
+        f = Fraction(r.answer)
+        alt = f"{f.numerator * 2}/{f.denominator * 2}"  # unreduced fraction instead of decimal/reduced
+        assert to_format(normalize(alt), r.skill, r.statement) == r.answer, (r.id, alt, r.answer)
+
+
+def test_code_timeout_and_output():
+    assert run("print(2+3)")["out"].strip() == "5"
+    assert run("while True: pass", timeout=2)["error"] == "timeout"
+    assert not run("raise ValueError")["ok"]
+    assert "network" in run("import socket; socket.create_connection(('1.1.1.1', 80))")["error"]
+
+
+def test_split_disjoint(tmp_path):
+    train, _, _ = load()
+    s = split(train, path=str(tmp_path / "s.json"))
+    v, d, p = map(set, (s["val"], s["dev"], s["pool"]))
+    assert not (v & d or v & p or d & p)
+    assert v | d | p == set(train.id)
