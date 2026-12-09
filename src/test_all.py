@@ -60,6 +60,21 @@ def test_code_timeout_and_output():
     assert "network" in run("import socket; socket.create_connection(('1.1.1.1', 80))")["error"]
 
 
+def test_teacher_grade_and_select():
+    import pandas as pd
+    from types import SimpleNamespace
+    from teacher import grade, select
+    t = SimpleNamespace(skill="AVG", statement="...", answer="0.5")
+    # right value in another form: kept, answer line rewritten to the competition format
+    assert grade("1/2 = 0,5\n**Відповідь:** 1/2", t) == ("0.5", "1/2 = 0,5\nВідповідь: 0.5")
+    assert grade("Відповідь: 3", t) == ("3", None)
+    assert grade("отже 0.5", t)[1] is None  # no answer line
+    rows = pd.DataFrame({"id": ["a"] * 4 + ["b"], "hinted": [True, False, False, False, False],
+                         "sample": [0, 0, 1, 2, 0], "correct": [True, True, True, True, False],
+                         "solution": ["h", "x", "x", "y", None]})
+    assert list(select(rows).solution) == ["x", "y"]  # distinct, plain prompt first, at most 2
+
+
 def test_split_disjoint(tmp_path):
     train, _, _ = load()
     s = split(train, path=str(tmp_path / "s.json"))
