@@ -75,6 +75,15 @@ def test_teacher_grade_and_select():
     assert list(select(rows).solution) == ["x", "y"]  # distinct, plain prompt first, at most 2
 
 
+def test_sft_holdout_and_format():
+    from train_sft import holdout, to_prompt_completion
+    ids = ["a", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]
+    h = holdout(ids, 0.2)
+    assert len(h) == 2 and h <= set(ids) and h == holdout(ids, 0.2)  # by task, deterministic
+    msgs = [{"role": "user", "content": "q"}, {"role": "assistant", "content": "a"}]
+    assert to_prompt_completion({"messages": msgs}) == {"prompt": msgs[:1], "completion": msgs[1:]}
+
+
 def test_split_disjoint(tmp_path):
     train, _, _ = load()
     s = split(train, path=str(tmp_path / "s.json"))

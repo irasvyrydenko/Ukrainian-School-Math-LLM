@@ -19,7 +19,8 @@ from prompts import STRATEGIES, render
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", required=True, choices=list(MODELS))
+    ap.add_argument("--model", required=True, help="key of MODELS, or a local path such as a merged SFT model")
+    ap.add_argument("--split", default="test", choices=["test", "val"], help="val also prints the accuracy")
     ap.add_argument("--strategy", required=True, choices=list(STRATEGIES))
     ap.add_argument("--out", required=True)
     ap.add_argument("--splits", required=True, help="splits.json; few-shot examples come from pool only")
@@ -30,13 +31,15 @@ def main():
 
     train, test, _ = data.load()
     with open(a.splits) as f:
-        pool = train[train.id.isin(json.load(f)["pool"])]
-    todo = test[~test.id.isin(_done_ids(a.out))]
-    print(f"{a.model} / {a.strategy}: {len(todo)} of {len(test)} test tasks to do")
+        s = json.load(f)
+    pool = train[train.id.isin(s["pool"])]
+    tasks = test if a.split == "test" else train[train.id.isin(s["val"])]
+    todo = tasks[~tasks.id.isin(_done_ids(a.out))]
+    print(f"{a.model} / {a.strategy}: {len(todo)} of {len(tasks)} {a.split} tasks to do")
     if todo.empty:
-        return
+        return report(a, tasks)
 
-    llm = LLM(MODELS[a.model], dtype=a.dtype, tensor_parallel_size=max(torch.cuda.device_count(), 1),
+    llm = LLM(MODELS.get(a.model, a.model), dtype=a.dtype, tensor_parallel_size=max(torch.cuda.device_count(), 1),
               max_model_len=4096, limit_mm_per_prompt={"image": 0}, seed=42)
     tok = llm.get_tokenizer()
     sampling = SamplingParams(temperature=0, max_tokens=a.max_new_tokens)
@@ -66,6 +69,21 @@ def main():
     with open(os.path.join(os.path.dirname(a.out) or ".", "runs_meta.jsonl"), "a") as f:
         f.write(json.dumps({"file": a.out, "start": start, "end": datetime.now().isoformat(),
                             "n_new": len(todo), "engine": "vllm"}) + "\n")
+    report(a, tasks)
+
+
+def report(a, tasks):
+    """On val: accuracy in competition format, as the submission notebook computes it."""
+    if a.split != "val":
+        return
+    import pandas as pd
+    from evaluate import parse, score, summary, to_format
+    df = pd.read_json(a.out, lines=True, dtype={"id": str})
+    info = tasks.set_index("id")
+    df["pred"] = [to_format(parse(r)[0], info.skill[i], info.statement[i]) for i, r in zip(df.id, df.raw)]
+    d = score(df, tasks)
+    print(summary(d))
+    print(d.groupby("skill").correct.mean().sort_values().round(2).head(10).to_dict())
 
 
 if __name__ == "__main__":
