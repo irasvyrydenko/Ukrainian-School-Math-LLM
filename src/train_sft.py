@@ -73,7 +73,8 @@ def main():
         output_dir=f"{a.out}/checkpoints", num_train_epochs=a.epochs, learning_rate=a.lr,
         per_device_train_batch_size=a.batch, per_device_eval_batch_size=a.batch,
         gradient_accumulation_steps=a.grad_accum, max_length=a.max_len,
-        lr_scheduler_type="cosine", warmup_ratio=0.05, bf16=True,
+        # transformers 5 dropped warmup_ratio: a float < 1 in warmup_steps is the ratio
+        lr_scheduler_type="cosine", warmup_steps=0.05, bf16=True,
         gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
         eval_strategy="epoch", save_strategy="epoch", save_total_limit=2,
         load_best_model_at_end=True, metric_for_best_model="eval_loss",
