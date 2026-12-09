@@ -90,3 +90,10 @@ def test_split_disjoint(tmp_path):
     v, d, p = map(set, (s["val"], s["dev"], s["pool"]))
     assert not (v & d or v & p or d & p)
     assert v | d | p == set(train.id)
+
+
+def test_submit_vote():
+    from submit_sft_tool import vote
+    assert vote("5", "6", "6") == "6"  # majority
+    assert vote("5", "6", "7") == "5" and vote(None, "6", "7") == "6"  # tie: earlier file, missing skipped
+    assert vote(None, None) == "0"  # the row must still have a value
