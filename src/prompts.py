@@ -28,6 +28,18 @@ def tool(task, **_):
                  "Дай код в одному блоці ```python ... ```.")
 
 
+# Coding advice only, never the answer. Val: N-DIVREM 0.44 -> 1.00 (the model used / instead of //).
+# Hints for GCD/LCM, rounding and decimals were tried and dropped: no better than CoT, N-GCD fell 1.00 -> 0.00.
+TOOL_HINTS = {"N-DIVREM": "Неповна частка — це цілочислове ділення a // b, остача — a % b. Не використовуй /."}
+
+
+def tool_hints(task, **_):
+    msgs = tool(task)
+    if task.skill in TOOL_HINTS:
+        msgs[0]["content"] += " " + TOOL_HINTS[task.skill]
+    return msgs
+
+
 def _example_answer(ex):
     hints = json.loads(ex.hints) if ex.get("hints") else []
     steps = json.loads(ex.steps) if ex.get("steps") else []
@@ -55,7 +67,7 @@ def few_shot(task, pool, k=3, **_):
 
 
 STRATEGIES = {"zero_shot": zero_shot, "cot": cot, "few_shot": few_shot,
-              "plan_then_solve": plan_then_solve, "tool": tool}
+              "plan_then_solve": plan_then_solve, "tool": tool, "tool_hints": tool_hints}
 
 
 def render(tokenizer, messages):

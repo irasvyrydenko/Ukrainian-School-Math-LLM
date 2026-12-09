@@ -97,3 +97,11 @@ def test_submit_vote():
     assert vote("5", "6", "6") == "6"  # majority
     assert vote("5", "6", "7") == "5" and vote(None, "6", "7") == "6"  # tie: earlier file, missing skipped
     assert vote(None, None) == "0"  # the row must still have a value
+
+
+def test_tool_hints():
+    from types import SimpleNamespace
+    from prompts import tool, tool_hints
+    t = SimpleNamespace(statement="Знайди неповну частку від ділення 260 на 12.", skill="N-DIVREM")
+    assert tool_hints(t)[0]["content"].startswith(tool(t)[0]["content"]) and "a // b" in tool_hints(t)[0]["content"]
+    assert tool_hints(SimpleNamespace(statement="2 + 2", skill="AVG")) == tool(SimpleNamespace(statement="2 + 2"))

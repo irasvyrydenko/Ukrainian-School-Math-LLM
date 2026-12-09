@@ -6,7 +6,7 @@
         --out ../work/submission_sft_v1_tool.csv
 
 Several --sft files (submission CSVs or CoT runs, jsonl) vote: the most common answer wins, ties go to the
-earlier file. Val: v1 + v2 + base CoT, then tool, 0.996.
+earlier file. Val: v1 + v2 + base CoT, then tool, 0.996; with --tool-hints (N-DIVREM), 0.998.
 
 Runs the model's code (run_code): use Linux, where it runs without network.
 """
@@ -18,6 +18,7 @@ import pandas as pd
 import data
 import evaluate as ev
 import run_code
+from prompts import TOOL_HINTS
 
 TOOL_SKILLS = ["AVG", "MOTION", "N-DIV-MULTI", "N-DIVTEST", "N-GCD", "N-MUL-MULTI", "N-SUB-MULTI"]  # tool = 1.00 on val
 
@@ -42,6 +43,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sft", required=True, nargs="+", help="SFT submission CSVs or CoT runs (jsonl); several vote")
     ap.add_argument("--tool", required=True, help="tool-strategy run on test, jsonl")
+    ap.add_argument("--tool-hints", help="tool_hints run on test, jsonl: answers the TOOL_HINTS skills")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
@@ -51,7 +53,7 @@ def main():
     sub = pd.DataFrame({"id": ids, "answer": [vote(*p) for p in zip(*(answers(f, ids, info) for f in a.sft))]})
 
     new = sub.set_index("id")
-    for path, skills in [(a.tool, TOOL_SKILLS)]:
+    for path, skills in [(a.tool, TOOL_SKILLS), (a.tool_hints, list(TOOL_HINTS))]:
         if not path:
             continue
         raw = pd.read_json(path, lines=True, dtype={"id": str}).drop_duplicates("id")
