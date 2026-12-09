@@ -71,8 +71,8 @@ def test_teacher_grade_and_select():
     assert grade("отже 0.5", t)[1] is None  # no answer line
     rows = pd.DataFrame({"id": ["a"] * 4 + ["b"], "hinted": [True, False, False, False, False],
                          "sample": [0, 0, 1, 2, 0], "correct": [True, True, True, True, False],
-                         "solution": ["h", "x", "x", "y", None]})
-    assert list(select(rows).solution) == ["x", "y"]  # distinct, plain prompt first, at most 2
+                         "solution": ["h", "xx", "xx", "y", None]})
+    assert list(select(rows).solution) == ["y", "xx"]  # distinct, plain prompt first, shortest first, at most 2
 
 
 def test_sft_holdout_and_format():

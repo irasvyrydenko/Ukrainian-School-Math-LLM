@@ -40,9 +40,11 @@ def grade(raw, task):
 
 
 def select(rows, per_task=2):
-    """Up to per_task distinct correct solutions per task, plain-prompt rounds first."""
-    ok = rows[rows.correct].sort_values(["id", "hinted", "sample"]).drop_duplicates(["id", "solution"])
-    return ok.groupby("id").head(per_task)
+    """Up to per_task distinct correct solutions per task, plain-prompt rounds first, then shortest:
+    long step-by-step procedures give the 4B student more places to slip."""
+    ok = rows[rows.correct].assign(n=lambda d: d.solution.str.len())
+    ok = ok.sort_values(["id", "hinted", "n", "sample"]).drop_duplicates(["id", "solution"])
+    return ok.groupby("id").head(per_task).drop(columns="n")
 
 
 def _read(path):
