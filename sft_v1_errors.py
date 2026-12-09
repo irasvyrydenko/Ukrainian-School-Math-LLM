@@ -1,11 +1,21 @@
-"""Val errors of the SFT model: summary to the console, every wrong example to work/sft_v1_errors.md."""
+"""Val errors of the SFT model: summary to the console, every wrong example to work/sft_<version>_errors.md.
+
+    python sft_v1_errors.py [v1|v2|...] [tool]
+
+With tool, TOOL_SKILLS take the answer of base MamayLM's code (as in the submission), where the code gives a number.
+"""
 import json, os, sys
 from fractions import Fraction
 import pandas as pd
 sys.path.insert(0, 'src')
 import data, evaluate as ev
 
-SFT, BASE, OUT = 'work/sft-v1__cot__val.jsonl', 'work/runs/mamaylm-4b__cot__val.jsonl', 'work/sft_v1_errors.md'
+V = sys.argv[1] if len(sys.argv) > 1 else 'v1'
+TOOL = 'tool' in sys.argv[2:]
+NAME = V + ('_tools' if TOOL else '')
+SFT, BASE, OUT = f'work/sft-{V}__cot__val.jsonl', 'work/runs/mamaylm-4b__cot__val.jsonl', f'work/sft_{NAME}_errors.md'
+TOOL_RUN = 'work/runs/mamaylm-4b__tool__val.jsonl'
+from submit_sft_tool import TOOL_SKILLS
 
 train, _, _ = data.load('.')
 val = train[train.id.isin(json.load(open('work/splits.json'))['val'])]
@@ -28,6 +38,18 @@ def kind(r):
     return 'other (arithmetic / logic)'
 
 sft = run(SFT)
+if TOOL:
+    import run_code  # runs the model's code: on Linux without network, elsewhere only with a timeout
+    raw = pd.read_json(TOOL_RUN, lines=True, dtype={'id': str}).drop_duplicates('id')
+    raw = raw[raw.id.map(info.skill).isin(TOOL_SKILLS)].set_index('id')
+    res = run_code.solve(raw.reset_index(), raw.iloc[:0].reset_index()).set_index('id')
+    res = res[~res.fallback]  # no number from the code: keep the SFT answer
+    i = sft.id.isin(res.index)
+    ids = sft.id[i]
+    sft.loc[i, 'pred'] = [ev.to_format(res.pred[k], info.skill[k], info.statement[k]) for k in ids]
+    sft.loc[i, 'raw'] = [f'{raw.raw[k].strip()}\n\n# output: {res.exec_out[k].strip()}' for k in ids]
+    sft.loc[i, 'finish_reason'] = raw.finish_reason[ids].values
+    sft['correct'] = [ev.same(p, g) for p, g in zip(sft.pred, sft.answer)]
 # base run is optional: without it there is no "broken by SFT" comparison
 base = run(BASE) if os.path.exists(BASE) else None
 if base is not None:
@@ -45,7 +67,7 @@ print(by.sort_values('acc').head(10).round(2))
 print(wrong.kind.value_counts().to_string())
 
 with open(OUT, 'w', encoding='utf-8') as f:
-    f.write(f'# SFT v1: errors on val\n\n{len(wrong)} wrong of {len(sft)} (acc {sft.correct.mean():.3f}).\n\n')
+    f.write(f'# SFT {V}{" + tool for " + ", ".join(TOOL_SKILLS) if TOOL else ""}: errors on val\n\n{len(wrong)} wrong of {len(sft)} (acc {sft.correct.mean():.3f}).\n\n')
     f.write('## Error types\n\n' + wrong.kind.value_counts().to_frame('n').to_markdown() + '\n\n')
     f.write('## Errors by skill\n\n' + pd.crosstab(wrong.skill, wrong.kind).to_markdown() + '\n\n')
     for skill, g in wrong.groupby('skill'):
