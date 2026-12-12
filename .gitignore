@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+# clone of this repo used on the GPU machine
+work/repo/
+# adapter weights live on Hugging Face; the local copy is incomplete
+*.safetensors
+work/__huggingface_repos__.json
