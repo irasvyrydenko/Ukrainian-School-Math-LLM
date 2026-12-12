@@ -2,6 +2,8 @@
 only the ones with the right answer are kept.
 
     python teacher.py --splits ../work/splits.json --out ../work/teacher/raw.jsonl --sft ../work/teacher/sft.jsonl
+    python teacher.py --splits ../work/splits.json --tasks ../work/synth_tasks.csv --per-task 1 \
+        --out ../work/teacher/synth_raw.jsonl --sft ../work/teacher/synth_sft.jsonl
 
 Tasks the teacher never solves get a second round with the task's hints in the prompt; their SFT example
 still uses the plain prompt, since the student sees no hints at test time. raw.jsonl keeps the wrong
@@ -60,6 +62,7 @@ def main():
     ap.add_argument("--splits", required=True)
     ap.add_argument("--out", required=True, help="all samples, jsonl")
     ap.add_argument("--sft", required=True, help="selected chat examples, jsonl")
+    ap.add_argument("--tasks", help="CSV with train.csv columns (synth.py) to solve instead of pool + dev")
     ap.add_argument("--n", type=int, default=6, help="samples per task")
     ap.add_argument("--per-task", type=int, default=2, help="max correct solutions per task in sft")
     ap.add_argument("--temperature", type=float, default=0.7)
@@ -72,7 +75,8 @@ def main():
     train, _, _ = data.load()
     with open(a.splits) as f:
         s = json.load(f)
-    tasks = train[train.id.isin(s["pool"] + s["dev"])]
+    tasks = (pd.read_csv(a.tasks, dtype=str, keep_default_na=False) if a.tasks
+             else train[train.id.isin(s["pool"] + s["dev"])])
     val = train[train.id.isin(s["val"])]
     assert not set(tasks.id) & set(val.id) and not set(tasks.statement) & set(val.statement), "val leaked"
 

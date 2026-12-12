@@ -1,3 +1,4 @@
+import re
 from fractions import Fraction
 
 import pytest
@@ -105,3 +106,21 @@ def test_tool_hints():
     t = SimpleNamespace(statement="Знайди неповну частку від ділення 260 на 12.", skill="N-DIVREM")
     assert tool_hints(t)[0]["content"].startswith(tool(t)[0]["content"]) and "a // b" in tool_hints(t)[0]["content"]
     assert tool_hints(SimpleNamespace(statement="2 + 2", skill="AVG")) == tool(SimpleNamespace(statement="2 + 2"))
+
+
+def test_synth_answers():
+    from decimal import ROUND_HALF_UP, Decimal
+
+    from synth import PLACES, make
+    df = make(300, seed=1, exclude={"Округли число 592 до сотень."})
+    assert len(df) == 600 and df.statement.is_unique and df.id.is_unique
+    for r in df.itertuples():
+        if r.skill == "N-ROUND":
+            n = int(r.statement.split()[2])
+            p = next(k for k, w in PLACES.items() if w in r.statement)
+            exp = (Decimal(n) / p).quantize(Decimal(1), ROUND_HALF_UP) * p
+        else:
+            a, b = map(int, re.findall(r"\d+", r.statement))
+            exp = next(m for m in range(max(a, b), a * b + 1) if m % a == 0 and m % b == 0)
+        assert Fraction(r.answer) == Fraction(exp), r
+        assert r.answer == to_format(normalize(r.answer), r.skill, r.statement)
