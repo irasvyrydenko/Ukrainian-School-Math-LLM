@@ -18,18 +18,8 @@ I tried 5 prompt strategies:
 
 Dev was used to debug the prompts; pool is only the source of few-shot examples.
 
-Here are the accuracies for all prompt strategies for both Gemma3-4B and MamayLM:
-
-| Strategy | Max tokens | Gemma3-4B | MamayLM-4B |
-|---|---|---|---|
-| zero_shot | 32 | 0.561 | 0.672 |
-| cot | 384 | 0.779 | **0.882** |
-| few_shot | 384 | 0.833 | 0.744 |
-| plan_then_solve | 512 | **0.861** | 0.833 |
-| tool | 384 | 0.789 | 0.762 |
-| cot + self-consistency (5 samples, T=0.7) | 384 | – | **0.919** |
-
-Val accuracy, 915 problems, greedy decoding unless noted. Per-skill accuracy: heatmap in the Appendix.
+The accuracies of all prompt strategies for both Gemma3-4B and MamayLM (overall and per skill) are in the Appendix.
+The best is MamayLM with CoT: 0.882, and 0.919 with self-consistency over 5 samples.
 
 ### Typical errors
 Both Gemma3 and MamayLM have problems with calculations and long procedures.
@@ -77,15 +67,8 @@ For N-DIVREM the tool prompt is extended by a coding tip written by me (not from
 If the code prints no number, the vote answer is kept.
 
 Val accuracy: 0.998 (2 errors of 915), v1 alone 0.963.
-The tool skills were chosen on val, so this estimate is optimistic.
-
-| Answer source | Tasks | Wrong |
-|---|---|---|
-| tool (7 skills) | 245 | 0 |
-| tool + tip (N-DIVREM) | 34 | 0 |
-| vote | 636 | 2 |
-
-![Overall val accuracy of every approach](work/accuracy_overview.png)
+The tool skills were chosen on val, so this estimate is optimistic. Answer sources and a comparison of all approaches
+are in the Appendix.
 
 ## Bonus
 ### Distillation from Gemma3-27B
@@ -98,6 +81,17 @@ I decided to generate synthetic data for 2 skills: N-ROUND, the weakest skill of
 
 ## Appendix
 ### Inference and prompting
+
+| Strategy | Max tokens | Gemma3-4B | MamayLM-4B |
+|---|---|---|---|
+| zero_shot | 32 | 0.561 | 0.672 |
+| cot | 384 | 0.779 | **0.882** |
+| few_shot | 384 | 0.833 | 0.744 |
+| plan_then_solve | 512 | **0.861** | 0.833 |
+| tool | 384 | 0.789 | 0.762 |
+| cot + self-consistency (5 samples, T=0.7) | 384 | – | **0.919** |
+
+Val accuracy, 915 problems, greedy decoding unless noted.
 
 ![Accuracy by skill](work/heatmap_skills.png)
 
@@ -126,4 +120,14 @@ One example per error type, taken from the weakest prompt × skill cells on val:
 | sft-v4 | v1 + only 100 of them (50 + 50, LCM numbers ≤ 60) | 0.953 |
 
 ![Val accuracy per skill: base vs SFT](work/heatmap_sft.png)
+
+### Final pipeline
+
+| Answer source | Tasks | Wrong |
+|---|---|---|
+| tool (7 skills) | 245 | 0 |
+| tool + tip (N-DIVREM) | 34 | 0 |
+| vote | 636 | 2 |
+
+![Overall val accuracy of every approach](work/accuracy_overview.png)
 
