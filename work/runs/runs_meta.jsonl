@@ -1,0 +1,12 @@
+{"file": "/kaggle/working/runs/gemma-3-4b__cot__dev_20.jsonl", "start": "2026-12-02T12:16:00.158314", "end": "2026-12-02T12:17:02.266095", "n_new": 20}
+{"file": "/kaggle/working/runs/gemma-3-4b__zero_shot__val.jsonl", "start": "2026-12-02T12:17:02.350781", "end": "2026-12-02T12:24:57.543873", "n_new": 915}
+{"file": "/kaggle/working/runs/gemma-3-4b__cot__val.jsonl", "start": "2026-12-02T12:24:57.589477", "end": "2026-12-02T13:26:40.401173", "n_new": 915}
+{"file": "/kaggle/working/runs/gemma-3-4b__few_shot__val.jsonl", "start": "2026-12-02T13:26:40.460139", "end": "2026-12-02T14:35:24.508713", "n_new": 915}
+{"file": "/kaggle/working/runs/gemma-3-4b__plan_then_solve__val.jsonl", "start": "2026-12-02T14:35:24.561460", "end": "2026-12-02T15:58:49.430939", "n_new": 915}
+{"file": "/kaggle/working/runs/gemma-3-4b__tool__val.jsonl", "start": "2026-12-02T15:58:49.497348", "end": "2026-12-02T16:31:49.002056", "n_new": 915}
+{"file": "/kaggle/working/runs/mamaylm-4b__zero_shot__val.jsonl", "start": "2026-12-02T16:35:28.435484", "end": "2026-12-02T16:41:20.733019", "n_new": 915}
+{"file": "/kaggle/working/runs/mamaylm-4b__cot__val.jsonl", "start": "2026-12-02T16:41:20.785834", "end": "2026-12-02T17:30:04.068737", "n_new": 915}
+{"file": "/kaggle/working/runs/mamaylm-4b__few_shot__val.jsonl", "start": "2026-12-02T17:30:04.122658", "end": "2026-12-02T18:13:48.439247", "n_new": 915}
+{"file": "/kaggle/working/runs/mamaylm-4b__plan_then_solve__val.jsonl", "start": "2026-12-02T18:13:48.487164", "end": "2026-12-02T19:23:34.105929", "n_new": 915}
+{"file": "/kaggle/working/runs/mamaylm-4b__tool__val.jsonl", "start": "2026-12-02T19:23:34.163363", "end": "2026-12-02T19:45:12.927999", "n_new": 915}
+{"file": "/kaggle/working/runs/mamaylm-4b__cot__sc5__val.jsonl", "start": "2026-12-02T19:47:55.819603", "end": "2026-12-02T22:19:48.484776", "n_new": 915}
